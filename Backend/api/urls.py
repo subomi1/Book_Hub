@@ -26,4 +26,5 @@ urlpatterns = [
     path('api/', include('books.urls')),
     path('api/', include('rentals.urls')),
     path('api/', include('reviews.urls')),
+    path('api/', include('analytics.urls')),
 ]
