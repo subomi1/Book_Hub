@@ -42,7 +42,8 @@ INSTALLED_APPS = [
     'authentication.apps.AuthenticationConfig',
     'books.apps.BooksConfig',
     'rentals.apps.RentalsConfig',
-    'reviews.apps.ReviewsConfig'
+    'reviews.apps.ReviewsConfig',
+    'analytics.apps.AnalyticsConfig'
 ]
 
 MIDDLEWARE = [
