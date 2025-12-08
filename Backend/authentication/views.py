@@ -7,6 +7,8 @@ from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django.contrib.auth.models import User
 
 from .serializers import RegisterSerializer, ProfileModelSerializer
+from .permissions import IsSuperAdmin, IsAdmin
+from .models import ProfileModel
 
 # Create your views here.
 
@@ -32,16 +34,19 @@ def login_user(request):
 
     user = authenticate(request, username=username_or_email, password=password)
     if user is None:
-        # Try to authenticate with email
         try:
             user_obj = User.objects.get(email=username_or_email)
-            user = authenticate(
-                request, username=user_obj.username, password=password)
+            user = authenticate(request, username=user_obj.username, password=password)
         except User.DoesNotExist:
-            username = username_or_email  # To trigger invalid credentials response
+            pass
 
     if user is not None:
         refresh = RefreshToken.for_user(user)
+
+        profile = getattr(user, 'profile', None)
+        if profile is None:
+            profile = ProfileModel.objects.create(user=user)
+
         return Response({
             'access': str(refresh.access_token),
             'refresh': str(refresh),
@@ -49,13 +54,14 @@ def login_user(request):
                 'username': user.username,
                 'email': user.email,
                 'is_staff': user.is_staff,
-                'fullname': user.profilemodel.fullname,
-                'phone': user.profilemodel.phone,
-                'bio': user.profilemodel.bio
+                'fullname': profile.fullname,
+                'phone': profile.phone,
+                'bio': profile.bio
             },
         }, status=status.HTTP_200_OK)
     else:
         return Response({"error": "Invalid credentials."}, status=status.HTTP_401_UNAUTHORIZED)
+
 
 
 @api_view(['POST'])
@@ -92,7 +98,7 @@ def refresh_token(request):
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
 def update_user_profile(request):
-    profile = request.user.profilemodel
+    profile = request.user.profile
     serializer = ProfileModelSerializer(
         profile, data=request.data, partial=True)
 
@@ -125,3 +131,42 @@ def update_password(request):
     user.set_password(new_password)
     user.save()
     return Response({"message": "Password changed successfully."}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([IsSuperAdmin])
+def promote_to_admin(request, user_id):
+    """
+    Super admin can promote a user to 'admin' role.
+    They cannot create another super_admin via this endpoint.
+    """
+    try:
+        target_user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    if hasattr(target_user, 'profile') and target_user.profile.role == ProfileModel.ROLE_SUPER:
+        return Response({"detail": "Cannot modify the Super Admin."}, status=status.HTTP_403_FORBIDDEN)
+
+    target_user.profile.role = ProfileModel.ROLE_ADMIN
+    target_user.profile.save()
+    return Response({"detail": f"{target_user.username} promoted to admin."}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([IsSuperAdmin])
+def demote_from_admin(request, user_id):
+    """
+    Super admin can demote an admin back to a normal user.
+    """
+    try:
+        target_user = User.objects.get(pk=user_id)
+    except User.DoesNotExist:
+        return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    if target_user.profile.role == ProfileModel.ROLE_SUPER:
+        return Response({"detail": "Cannot modify the Super Admin."}, status=status.HTTP_403_FORBIDDEN)
+
+    target_user.profile.role = ProfileModel.ROLE_USER
+    target_user.profile.save()
+    return Response({"detail": f"{target_user.username} demoted to user."}, status=status.HTTP_200_OK)
