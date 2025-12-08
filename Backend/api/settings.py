@@ -43,7 +43,8 @@ INSTALLED_APPS = [
     'books.apps.BooksConfig',
     'rentals.apps.RentalsConfig',
     'reviews.apps.ReviewsConfig',
-    'analytics.apps.AnalyticsConfig'
+    'analytics.apps.AnalyticsConfig',
+    'users.apps.UsersConfig'
 ]
 
 MIDDLEWARE = [
