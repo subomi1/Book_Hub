@@ -5,9 +5,9 @@ from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
 from django.contrib.auth.models import User
+from .permissions import IsSuperAdmin
 
 from .serializers import RegisterSerializer, ProfileModelSerializer
-from .permissions import IsSuperAdmin, IsAdmin
 from .models import ProfileModel
 
 # Create your views here.
