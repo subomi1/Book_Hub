@@ -72,24 +72,29 @@ from django.contrib.auth.models import User
 from rest_framework import serializers
 from .models import ProfileModel
 
+
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ['id', 'username', 'email']
 
+
 class ProfileModelSerializer(serializers.ModelSerializer):
+
     class Meta:
         model = ProfileModel
-        fields = ['fullname', 'phone', 'bio', 'role']
+        fields = ['fullname', 'phone', 'bio', 'avatar']
+
 
 class RegisterSerializer(serializers.Serializer):
     username = serializers.CharField()
     email = serializers.EmailField()
     password1 = serializers.CharField(write_only=True)
     password2 = serializers.CharField(write_only=True)
-    fullname = serializers.CharField(required=False, allow_blank=True)
+    fullname = serializers.CharField()
     phone = serializers.CharField(required=False, allow_blank=True)
     bio = serializers.CharField(required=False, allow_blank=True)
+    avatar = serializers.ImageField(required=False)
 
     def validate(self, data):
         if data['password1'] != data['password2']:
@@ -101,6 +106,7 @@ class RegisterSerializer(serializers.Serializer):
         return data
 
     def create(self, validated_data):
+        avatar = validated_data.pop('avatar', None)
         username = validated_data.pop('username')
         email = validated_data.pop('email')
         password = validated_data.pop('password1')
@@ -108,13 +114,17 @@ class RegisterSerializer(serializers.Serializer):
         phone = validated_data.pop('phone', '')
         bio = validated_data.pop('bio', '')
 
-        user = User.objects.create_user(username=username, email=email, password=password)
-        # user.is_staff remains False by default (you can use it separately if needed)
+        user = User.objects.create_user(
+            username=username, email=email, password=password)
+
         profile = user.profile  # created by signal
         profile.fullname = fullname
         profile.phone = phone
         profile.bio = bio
-        # role stays 'user' by default
+        
+        if avatar:
+            profile.avatar = avatar
+        
         profile.save()
 
         return {
