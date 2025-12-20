@@ -1,11 +1,11 @@
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, parser_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from django.contrib.auth import authenticate
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
+from rest_framework.parsers import MultiPartParser, FormParser
 from django.contrib.auth.models import User
-from .permissions import IsSuperAdmin
 
 from .serializers import RegisterSerializer, ProfileModelSerializer
 from .models import ProfileModel
@@ -15,8 +15,9 @@ from .models import ProfileModel
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@parser_classes([MultiPartParser, FormParser])
 def register_user(request):
-    serializer = RegisterSerializer(data=request.data)
+    serializer = RegisterSerializer(data=request.data, context = {'request': request})
     if serializer.is_valid():
         serializer.save()
         return Response({"Message": "User Registered Succesfully"}, status=status.HTTP_201_CREATED)
@@ -56,7 +57,8 @@ def login_user(request):
                 'is_staff': user.is_staff,
                 'fullname': profile.fullname,
                 'phone': profile.phone,
-                'bio': profile.bio
+                'bio': profile.bio,
+                'avatar': profile.avatar.url if profile.avatar else None
             },
         }, status=status.HTTP_200_OK)
     else:
@@ -131,42 +133,3 @@ def update_password(request):
     user.set_password(new_password)
     user.save()
     return Response({"message": "Password changed successfully."}, status=status.HTTP_200_OK)
-
-
-@api_view(['POST'])
-@permission_classes([IsSuperAdmin])
-def promote_to_admin(request, user_id):
-    """
-    Super admin can promote a user to 'admin' role.
-    They cannot create another super_admin via this endpoint.
-    """
-    try:
-        target_user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
-
-    if hasattr(target_user, 'profile') and target_user.profile.role == ProfileModel.ROLE_SUPER:
-        return Response({"detail": "Cannot modify the Super Admin."}, status=status.HTTP_403_FORBIDDEN)
-
-    target_user.profile.role = ProfileModel.ROLE_ADMIN
-    target_user.profile.save()
-    return Response({"detail": f"{target_user.username} promoted to admin."}, status=status.HTTP_200_OK)
-
-
-@api_view(['POST'])
-@permission_classes([IsSuperAdmin])
-def demote_from_admin(request, user_id):
-    """
-    Super admin can demote an admin back to a normal user.
-    """
-    try:
-        target_user = User.objects.get(pk=user_id)
-    except User.DoesNotExist:
-        return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
-
-    if target_user.profile.role == ProfileModel.ROLE_SUPER:
-        return Response({"detail": "Cannot modify the Super Admin."}, status=status.HTTP_403_FORBIDDEN)
-
-    target_user.profile.role = ProfileModel.ROLE_USER
-    target_user.profile.save()
-    return Response({"detail": f"{target_user.username} demoted to user."}, status=status.HTTP_200_OK)
