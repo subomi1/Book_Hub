@@ -14,6 +14,9 @@ def create_super_admin(sender, **kwargs):
     password = os.getenv("Super_Admin_Password")
     email = os.getenv("Super_Admin_Email")
 
+    if not username or not password or not email:
+        return
+
     if not User.objects.filter(username=username).exists():
         User.objects.create_superuser(
             username=username,

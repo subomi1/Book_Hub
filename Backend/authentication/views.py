@@ -117,19 +117,39 @@ def update_user_profile(request):
 @permission_classes([IsAuthenticated])
 def update_password(request):
     user = request.user
-    old_password = request.get('old_password')
-    new_password = request.get('new_password')
-    confirm_password = request.get('confirm_password')
 
-    if not old_password or not new_password or not confirm_password:
-        return Response({"error": "All fields must be filled"}, status=status.HTTP_400_BAD_REQUEST)
+    old_password = request.data.get("old_password")
+    new_password = request.data.get("new_password")
+    confirm_password = request.data.get("confirm_password")
+
+    if not all([old_password, new_password, confirm_password]):
+        return Response(
+            {"error": "All fields are required."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     if not user.check_password(old_password):
-        return Response({"error": "Old password is incorrect."}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(
+            {"error": "Old password is incorrect."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
 
     if new_password != confirm_password:
-        return Response({"error": "New passwords do not match."}, status=status.HTTP_400_BAD_REQUEST)
-    
+        return Response(
+            {"error": "New passwords do not match."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
+    if old_password == new_password:
+        return Response(
+            {"error": "New password must be different from the old password."},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+
     user.set_password(new_password)
     user.save()
-    return Response({"message": "Password changed successfully."}, status=status.HTTP_200_OK)
+
+    return Response(
+        {"message": "Password updated successfully."},
+        status=status.HTTP_200_OK
+    )

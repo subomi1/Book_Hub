@@ -18,8 +18,8 @@ class Book(models.Model):
     author = models.CharField(max_length=255)
     genre = models.CharField(max_length=50, choices=GENRE_CHOICES)
     description = models.TextField()
-    # cover_image = models.ImageField(
-    #     upload_to="book_covers/", null=True, blank=True)
+    cover_image = models.ImageField(
+        upload_to="book_covers/", null=True, blank=True)
     stock_count = models.PositiveIntegerField(default=1)
     avg_rating = models.FloatField(default=0.0)
     created_at = models.DateTimeField(auto_now_add=True)
