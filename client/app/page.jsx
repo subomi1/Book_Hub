@@ -1,5 +1,4 @@
 import Image from "next/image";
-import FormManipulation from "./components/FormManipulation";
 
           // colors: {
           //   "primary": "#E27D60",
@@ -13,19 +12,6 @@ import FormManipulation from "./components/FormManipulation";
 
 export default function Home() {
   return (
-    <div className="w-full flex h-screen bg-[#f8f4e9]">
-      <div className="w-1/2 h-screen relative">
-        <Image
-          src="/loginPageImg.png"
-          alt="Login Image"
-          className="rounded-r-2xl"
-          fill
-        />
-      </div>
-
-      <div className="w-1/2 bg-[#f8f4e9]">
-        <FormManipulation />
-      </div>
-    </div>
+    <h1>Landing page</h1>
   );
 }
